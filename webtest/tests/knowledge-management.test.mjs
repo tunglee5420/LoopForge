@@ -279,6 +279,35 @@ test('连接器列表、编辑不清空旧密钥、启停、探测、查看子�
   assert.equal(document.querySelector('[data-connector-id="mcp-1"]'), null);
 });
 
+test('editKnowledgeRefs 在缺少 i18n（lfT 未定义）时仍渲染连接器列表', async (t) => {
+  const app = await loadApp({
+    routes: [
+      {
+        method: 'GET',
+        path: /^\/api\/knowledge\/reference-options/,
+        body: [
+          { id: 'conn-wk', name: '我的 WeKnora', type: 'weknora', typeName: 'WeKnora 知识库', scoped: true },
+        ],
+      },
+    ],
+  });
+  t.after(app.close);
+
+  const { window } = app;
+  const { document } = window;
+  // 对话页（chatbot）独立打包，历史上不加载 i18n.js：模拟 window.lfT 缺失。
+  app.evaluate('delete window.lfT');
+  const done = app.evaluate("window.editKnowledgeRefs('project-1', [{ connectorId: 'conn-wk', mode: 'all' }], async () => {})");
+  await settle(12);
+
+  const dialog = document.querySelector('dialog.knowledge-ref-dialog');
+  assert.ok(dialog, 'lfT 未定义时弹窗仍应打开');
+  const titles = [...dialog.querySelectorAll('.kr-service-title')].map(el => el.textContent);
+  assert.deepEqual(titles, ['我的 WeKnora']);
+  assert.equal(dialog.querySelector('.kr-status.error'), null, '不应因 lfT 缺失中断渲染');
+  await done;
+});
+
 test('editKnowledgeRefs 兼容旧 mcpServerId 并保存 connectorId 与 allowlist', async (t) => {
   const app = await loadApp({
     routes: [
