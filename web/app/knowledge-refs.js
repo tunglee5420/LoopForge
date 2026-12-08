@@ -1,5 +1,9 @@
 // Both the SOP editor / run modal and the conversation composer use the same selection UI.
 window.editKnowledgeRefs = async function editKnowledgeRefs(project, refs, save) {
+  // Some hosts (the standalone chatbot bundle) may load this file without i18n.js;
+  // fall back to the Chinese copy instead of crashing the whole dialog. Resolve at
+  // call time so hosts and tests can still override window.lfT after load.
+  const t = (zh, en) => (typeof window.lfT === 'function' ? window.lfT(zh, en) : zh);
   const getRefId = r => String(r?.connectorId || r?.mcpServerId || '').trim();
   const parseSourceDisplay = (rawName, rawId) => {
     const text = String(rawName || rawId || '').trim();
@@ -76,7 +80,7 @@ window.editKnowledgeRefs = async function editKnowledgeRefs(project, refs, save)
     for (const ref of (refs || [])) {
       const rid = getRefId(ref);
       if (rid && !options.some(s => s.id === rid)) {
-        options.push({ id: rid, name: rid + lfT('（已失效或无权限）', ' (expired or unauthorized)'), missing: true });
+        options.push({ id: rid, name: rid + t('（已失效或无权限）', ' (expired or unauthorized)'), missing: true });
       }
     }
 
@@ -137,7 +141,7 @@ window.editKnowledgeRefs = async function editKnowledgeRefs(project, refs, save)
       sourcesInput.className = 'kr-control';
       sourcesInput.placeholder = '来源 ID，以逗号分隔';
       sourcesInput.dataset.i18nData = '';
-      sourcesInput.setAttribute('aria-label', lfT(`${s.name || s.id}允许的来源 ID`, `Allowed source IDs for ${s.name || s.id}`));
+      sourcesInput.setAttribute('aria-label', t(`${s.name || s.id}允许的来源 ID`, `Allowed source IDs for ${s.name || s.id}`));
       sourcesInput.value = (previous?.sources || []).join(', ');
       adv.append(advSum, sourcesInput);
 
@@ -165,7 +169,7 @@ window.editKnowledgeRefs = async function editKnowledgeRefs(project, refs, save)
             allowCount.textContent = '请选择至少一个子知识库';
             allowCount.className = 'kr-count warn';
           } else {
-            allowCount.textContent = lfT(`已选 ${ids.size} 个子知识库`, `${ids.size} ${ids.size === 1 ? 'sub-source' : 'sub-sources'} selected`);
+            allowCount.textContent = t(`已选 ${ids.size} 个子知识库`, `${ids.size} ${ids.size === 1 ? 'sub-source' : 'sub-sources'} selected`);
             allowCount.className = 'kr-count ok';
           }
         } else {
@@ -210,7 +214,7 @@ window.editKnowledgeRefs = async function editKnowledgeRefs(project, refs, save)
               const meta = document.createElement('span');
               meta.className = 'kr-source-meta';
               meta.dataset.i18nData = '';
-              meta.textContent = info.space ? lfT(`空间：${info.space}`, `Space: ${info.space}`) : source.id;
+              meta.textContent = info.space ? t(`空间：${info.space}`, `Space: ${info.space}`) : source.id;
               box.append(nm, meta);
               row.append(cb, box);
 
@@ -252,7 +256,7 @@ window.editKnowledgeRefs = async function editKnowledgeRefs(project, refs, save)
         const selected = mode.value === 'allowlist' ? [...selectedSet()] : [];
         if (mode.value === 'allowlist' && !selected.length) {
           if (silent) return { error: '请选择至少一个子知识库' };
-          throw new Error(lfT(`请为「${s.name || s.id}」选择至少一个子知识库`, `Select at least one sub-source for “${s.name || s.id}”`));
+          throw new Error(t(`请为「${s.name || s.id}」选择至少一个子知识库`, `Select at least one sub-source for “${s.name || s.id}”`));
         }
         return { connectorId: s.id, mode: mode.value, sources: selected };
       });
